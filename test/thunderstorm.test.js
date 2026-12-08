@@ -14,7 +14,9 @@ test("storm strikes deterministically and queues delayed thunder", () => {
   const x = a.update(1), y = b.update(1);
   assert.deepEqual(x, y);
   assert.ok(x.flash > 0);
-  assert.ok(Array.isArray(x.bolt) && x.bolt.length >= 2);
+  assert.ok(x.bolt && Array.isArray(x.bolt.segments) && x.bolt.segments.length >= 20);
+  assert.ok(x.bolt.segments.some(([a, b]) => a[1] !== b[1]));
+  assert.ok(x.bolt.strikePosition[1] < 0);
   assert.equal(x.thunder.length, 0);
   assert.ok(a.pendingThunder[0].delay > 0);
 });
@@ -73,4 +75,19 @@ test("disabling and re-enabling starts a fresh storm cell", () => {
   const frame = storm.update(1, { cameraPosition: [-2, 0, 3] });
   assert.deepEqual(frame.center, [-2, 3]);
   assert.ok(frame.strength > 0);
+});
+
+test("lightning geometry is deterministic, branched and reaches below ground level", () => {
+  const a = new Thunderstorm({ seed: 123, minInterval: 1, maxInterval: 1 });
+  const b = new Thunderstorm({ seed: 123, minInterval: 1, maxInterval: 1 });
+  a.setEnabled(true); b.setEnabled(true);
+  const x = a.update(1, { cameraPosition: [0, 0, 0] });
+  const y = b.update(1, { cameraPosition: [0, 0, 0] });
+  assert.deepEqual(x.bolt, y.bolt);
+  const branchSegments = x.bolt.segments.filter(([, , weight]) => weight < 1);
+  assert.ok(branchSegments.length >= 12);
+  assert.ok(x.bolt.segments.some(([, end]) => end[1] <= -1.5));
+  assert.ok(x.bolt.segments.every(([start, end]) =>
+    [...start, ...end].every(Number.isFinite)
+  ));
 });
