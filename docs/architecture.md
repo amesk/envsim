@@ -5,7 +5,7 @@
 The project contains two deliberately separate pieces:
 
 - `vendor/cloudscape/index.html` is the pristine upstream Cloudscape source, preserved for comparison.
-- Root `index.html` is the runnable envsim prototype. It retains the Cloudscape renderer and adds a transparent weather overlay.
+- Root `index.html` is the runnable envsim prototype. It retains the Cloudscape renderer and exposes a narrow render context for depth-aware weather passes.
 
 The renderer is a single-file WebGL2 application. Its existing pipeline includes procedural atmosphere LUTs, volumetric cloud ray marching, terrain and forest rendering, shadow maps, temporal accumulation, bloom and lens post-processing.
 
@@ -17,13 +17,13 @@ The renderer is a single-file WebGL2 application. Its existing pipeline includes
 4. **Rendering** — WebGL resources, render passes, shader programs, camera and post-processing.
 5. **UI and scenarios** — parameter controls, event timeline, presets and repeatable demonstrations.
 
-The current integration point is intentionally narrow: the renderer calls `window.envsimFrame(delta, now)` once per frame. The module layer owns its own simulation clock and weather effect. This keeps the original Cloudscape animation and camera logic independent while the new systems are prototyped.
+The renderer exposes its view-projection matrix, camera position, terrain depth texture and render dimensions as `window.envsimRenderContext`, then calls `window.envsimFrame(delta, now)`. The module layer owns its own simulation clock and weather state. This keeps the original Cloudscape animation and camera logic independent while allowing effects to use the renderer's depth and camera.
 
 ## Weather prototype
 
-`src/weather/rain-field.js` implements a deterministic, camera-relative particle field. Wind speed and direction affect the particle trajectories and streak angle. Visibility currently controls a translucent screen-space haze overlay.
+`src/weather/rain-gpu.js` maintains deterministic world-space rain particles in Cloudscape's kilometre units and renders them as WebGL2 line primitives. Wind affects particle motion and streak direction. The fragment shader samples the terrain distance buffer and discards drops occluded by terrain. Visibility currently controls a translucent screen-space haze overlay.
 
-This is a visual approximation only. It is not a world-space precipitation model, does not collide with terrain, and does not yet affect cloud lighting, surface wetness or the physical atmospheric scattering in Cloudscape.
+This remains a visual approximation, not a fluid or microphysical precipitation model. Drops do not yet collide with terrain, create surface wetness, or affect cloud lighting and atmospheric scattering. The current depth buffer covers terrain and trees; volumetric cloud occlusion is not yet integrated.
 
 A future GPU implementation should replace the drawing backend while retaining a weather-state interface with explicit units:
 
@@ -38,11 +38,10 @@ Do not rewrite the rendering pipeline just to introduce a module structure. Firs
 
 ## Next implementation sequence
 
-1. Replace the screen-space rain with a GPU pass integrated into the WebGL pipeline.
-2. Introduce world-space wind and precipitation, including camera-relative particle spawning and terrain intersection.
-3. Make visibility affect atmospheric rendering rather than a full-screen overlay.
-4. Add an event interface: scheduled start, parameters, update, environment outputs, completion and cleanup.
-5. Build the first major scenario: meteor entry, trail, impact flash, shockwave, ejecta/dust, persistent crater and aftermath.
+1. Add rain/terrain intersection and persistent surface wetness.
+2. Integrate precipitation and haze into volumetric atmospheric rendering.
+3. Add an event interface: scheduled start, parameters, update, environment outputs, completion and cleanup.
+4. Build the first major scenario: meteor entry, trail, impact flash, shockwave, ejecta/dust, persistent crater and aftermath.
 
 ## Physical fidelity
 
