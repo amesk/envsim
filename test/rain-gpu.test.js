@@ -54,7 +54,7 @@ test("fall speed is physical-scale and independent of rain intensity", () => {
 
 test("rain is absent when the camera is above the cloud layer", () => {
   const rain = new RainGpu({ count: 24, seed: 31 });
-  rain.update(0, weather(), [0, 12, 0], 4.4);
+  rain.update(0, weather(), [0, 12, 0], 1.5, 4.4);
   assert.equal(rain.activeCount, 0);
   assert.ok(rain.particles.every(p => p === null));
 });
@@ -63,16 +63,37 @@ test("rain originates at the cloud layer and falls toward a lower camera", () =>
   const rain = new RainGpu({ count: 24, seed: 37 });
   const observer = [0, 1, 0];
   const cloudTop = 4.4;
-  rain.update(0, weather(), observer, cloudTop);
+  rain.update(0, weather(), observer, 1.5, cloudTop);
   assert.ok(rain.particles.every(p => p.y >= observer[1] && p.y <= cloudTop));
-  rain.update(0.1, weather(), observer, cloudTop);
+  rain.update(0.1, weather(), observer, 1.5, cloudTop);
   assert.ok(rain.particles.some(p => p.y < cloudTop));
 });
 
 test("rain particles are reset after leaving the cloud layer above", () => {
   const rain = new RainGpu({ count: 24, seed: 41 });
-  rain.update(0, weather(), [0, 1, 0], 4.4);
+  rain.update(0, weather(), [0, 1, 0], 1.5, 4.4);
   rain.update(0, weather(), [0, 12, 0], 4.4);
   rain.update(0, weather(), [0, 1, 0], 4.4);
   assert.ok(rain.particles.every(p => p.y >= 1 && p.y <= 4.4));
+});
+
+
+test("initial rain is seeded close to the observer below cloud base", () => {
+  const rain = new RainGpu({ count: 100, seed: 53 });
+  const observer = [0, 0.1, 0];
+  rain.update(0, weather(), observer, 1.5, 4.4);
+  const highest = Math.max(...rain.particles.map(p => p.y));
+  const lowest = Math.min(...rain.particles.map(p => p.y));
+  assert.ok(lowest >= observer[1]);
+  assert.ok(highest <= 0.21);
+  assert.ok(rain.activeCount > 0);
+});
+
+test("particles respawn at cloud base rather than cloud top", () => {
+  const rain = new RainGpu({ count: 8, seed: 59 });
+  const observer = [0, 0.1, 0];
+  rain.update(0, weather(), observer, 1.5, 4.4);
+  rain.particles[0].y = observer[1] - 0.01;
+  rain.update(0, weather(), observer, 1.5, 4.4);
+  assert.equal(rain.particles[0].y, 1.5);
 });
