@@ -33,3 +33,19 @@ test("invalid time deltas are rejected", () => {
   const rain = new RainGpu();
   assert.throws(() => rain.update(-0.1, weather(), camera), /dt must be non-negative/);
 });
+
+test("rain streaks use a metre-scale length", () => {
+  const rain = new RainGpu();
+  assert.equal(rain.dropLength, 0.0012);
+});
+
+test("fall speed is physical-scale and independent of rain intensity", () => {
+  const light = new RainGpu({ count: 8, seed: 23 });
+  const heavy = new RainGpu({ count: 8, seed: 23 });
+  light.update(0, weather({ intensity: 0.1 }), camera);
+  heavy.update(0, weather({ intensity: 1 }), camera);
+  light.update(0.5, weather({ intensity: 0.1 }), camera);
+  heavy.update(0.5, weather({ intensity: 1 }), camera);
+  assert.deepEqual(light.particles, heavy.particles);
+  assert.ok(Math.abs(light.particles[0].y - (camera[1] + 0.008 + 0.5 * 0.045 - 0.0035)) < 0.06);
+});
