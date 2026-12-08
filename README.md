@@ -10,12 +10,15 @@ The browser demo currently includes:
 
 - the original Cloudscape renderer and procedural landscape;
 - an independent simulation clock with adjustable time scale;
-- a camera-relative rain particle overlay;
+- world-space rain particles rendered as short, wind-tilted WebGL2 streaks;
 - wind speed and direction controls;
 - a visibility / haze control;
-- deterministic rain particle generation.
+- deterministic rain particle generation;
+- a first thunderstorm event: jagged lightning, multi-pulse flashes and distance-delayed synthesized thunder.
 
-The rain and haze are deliberately **screen-space visual prototypes**, not physically based precipitation or atmospheric scattering. They are isolated from the original cloud renderer so they can be replaced by a proper GPU implementation without changing the simulation model.
+Rain is rendered in world space with a depth-aware GPU pass. Visual streaks are 0.55 m long, with a representative 7 m/s terminal speed. Rain follows the renderer's 25x time-lapse motion baseline, so it remains visibly dynamic at Simulation speed = 1; the environment speed control scales time on top. Color and brightness follow the renderer's sun elevation, sunlight and ambient settings.
+
+Enable **Thunderstorm** in the Environment panel to spawn a localized storm cell around the camera. The cell grows over 45 simulation seconds, expands from roughly 3.2 to 7.5 km, and drifts downwind more slowly than near-surface wind. The volumetric renderer injects a dense, wind-aligned cloud mass only inside that cell; the surrounding Cloudscape cloud field remains controlled by its normal settings. Lightning illumination is spatially limited to the storm cloud and the terrain/forest below it. Lightning is generated as a deterministic branching world-space channel, projected through the live camera and clipped against terrain depth; the channel extends below ground to meet the terrain silhouette. Distance-delayed thunder is based on the camera-to-strike distance and synthesized with Web Audio. Cloud-volume occlusion of the bolt is not yet implemented.
 
 Run the demo from GitHub Pages or any static HTTP server. ES modules are used, so opening `index.html` directly as a `file://` URL is not supported.
 
