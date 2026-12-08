@@ -3,7 +3,7 @@
  * Coordinates use Cloudscape's kilometre world units.
  */
 export class RainGpu {
-  constructor({ count = 1400, seed = 0x51f15e } = {}) {
+  constructor({ count = 2200, seed = 0x51f15e } = {}) {
     this.count = count;
     this.seed = seed >>> 0;
     this.state = this.seed;
@@ -11,7 +11,7 @@ export class RainGpu {
     this.program = null;
     this.buffer = null;
     this.locations = null;
-    this.dropLength = 0.0012; // 1.2 m, in Cloudscape's kilometre units
+    this.dropLength = 0.00055; // 0.55 m visual streak, in Cloudscape's kilometre units
     this.fallSpeed = 7; // representative terminal velocity, m/s
   }
 
@@ -22,7 +22,7 @@ export class RainGpu {
 
   spawn(camera, p) {
     p.x = camera[0] + (this.random() - 0.5) * 0.11;
-    p.y = camera[1] + 0.008 + this.random() * 0.045;
+    p.y = camera[1] + 0.003 + this.random() * 0.006; // keep the rain volume close to the camera
     p.z = camera[2] + (this.random() - 0.5) * 0.11;
   }
 
@@ -48,7 +48,7 @@ export class RainGpu {
       p.y += vy * dt;
       p.z += vz * dt;
       const dx = p.x - camera[0], dz = p.z - camera[2];
-      if (p.y < camera[1] - 0.012 || dx * dx + dz * dz > 0.004) this.spawn(camera, p);
+      if (p.y < camera[1] - 0.002 || dx * dx + dz * dz > 0.004) this.spawn(camera, p);
     }
     this.activeCount = Math.round(this.count * intensity);
   }
