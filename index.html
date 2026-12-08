@@ -1074,6 +1074,7 @@ uniform sampler2D uSceneDepth;
 uniform vec2 uLowSize, uFullSize;
 uniform float uFrame, uShafts, uCloudFar, uAmbient, uSharp, uCrease;
 uniform int uCloudSteps, uLightSteps, uAtmoSteps;
+uniform float uStormFlash;
 layout(location = 0) out vec4 o0;
 layout(location = 1) out vec4 o1;
 layout(location = 2) out vec4 o2;
@@ -1157,7 +1158,10 @@ void marchClouds(vec3 W0, vec3 rd, float limit, float jit, out vec3 col, out flo
         float vertP = pow(clamp(remap(hf, 0.07, 0.14, 0.1, 1.0), 0.1, 1.0), 0.8);
         float inScat = mix(1.0, saturate(depthP * vertP * 1.6), uCrease);
         vec3 amb = mix(ambBot, ambTop, saturate(hf)) * mix(1.0, inScat, 0.6);
-        vec3 S = sunL * beer * powder * inScat + amb;
+        // Lightning is a short-lived volumetric fill inside cloud voxels, not a screen overlay.
+        float stormFill = uStormFlash * (0.25 + 0.75 * saturate(dens0 * 2.0)) * (0.35 + 0.65 * saturate(hf));
+        vec3 stormLight = vec3(0.72, 0.82, 1.0) * stormFill * (0.25 + 0.75 * exp(-od * 0.35));
+        vec3 S = sunL * beer * powder * inScat + amb + stormLight;
         float a = 1.0 - exp(-sE * dt);
         col += T * S * a;
         dsum += T * a * t; wsum += T * a;
@@ -2027,14 +2031,17 @@ function render(now){
   const treesInShadow = P.trees && P.treeshadow > 0 && P.forest > 0;
 
   // ---- globals ----
+  const stormVisual = window.envsimStormState || { intensity: 0, flash: 0 };
+  const stormStrength = Math.max(0, Math.min(1, stormVisual.intensity || 0));
+  const stormFlash = Math.max(0, Math.min(1, stormVisual.flash || 0));
   Object.assign(G, {
     uSunDir: L, uSunIllum: [10, 9.8, 9.4], uHaze: P.haze,
     uTransLUT: R.trans, uMSLUT: R.ms, uIrr: R.irr,
     uShapeTex: R.shape, uDetailTex: R.detail, uWeatherTex: R.weather, uCurlTex: R.curl, uTurb: P.turb,
     uShapeScale: P.shapeSize, uMidScale: P.midSize, uFineScale: P.fineSize, uMidAmt: P.midAmt, uFineAmt: P.fineAmt,
-    uOctW: octW(P.rough), uSunBright: P.sunb, uSunRadius: P.sunsize * 0.5 * Math.PI / 180,
-    uCloudBottom: P.cbottom, uCloudTop: P.cbottom + P.cthick, uCoverage: P.coverage, uCloudType: P.ctype,
-    uCloudDensity: P.density, uErosion: P.erosion, uWind: windOff, uWindDir: wdir,
+    uOctW: octW(P.rough), uSunBright: P.sunb * (1.0 - stormStrength * 0.58), uSunRadius: P.sunsize * 0.5 * Math.PI / 180,
+    uCloudBottom: P.cbottom, uCloudTop: P.cbottom + P.cthick + stormStrength * 1.15, uCoverage: Math.max(P.coverage, stormStrength * 0.82), uCloudType: Math.max(P.ctype, stormStrength * 0.98),
+    uCloudDensity: P.density * (1.0 + stormStrength * 0.35), uErosion: P.erosion, uWind: windOff, uWindDir: wdir,
     uCloudShadow: R.cshadow, uTerrainShadow: R.tshadow, uCascMat: cascMat, uCascTexel: CASC_EXT.map(E => 2 * E / 2048), uSunRight: sR, uSunUp: sU,
     uShadowExtent: EXT, uSunZRange: ZR, uShadowCenter: shC, uGridOrigin: gridOrigin,
     uTerrainType: P.terrain === 'Rolling hills' ? 1 : 0, uForestDens: P.forest, uTreeLine: P.treeline, uTreeFar: P.trees ? P.treedist : 1e-4,   // trees off: no tree shadows/AO, canopy shading everywhere
