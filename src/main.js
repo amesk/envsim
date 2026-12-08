@@ -48,11 +48,11 @@ function createPanel() {
   const toggleLabel = document.createElement("label"); toggleLabel.className = "env-toggle";
   const toggle = document.createElement("input"); toggle.type = "checkbox";
   let intensity = 0.65;
-  toggle.addEventListener("change", () => { weather.intensity = toggle.checked ? intensity : 0; });
+  toggle.addEventListener("change", () => { weather.intensity = storm.enabled ? Math.max(intensity, 0.7) : (toggle.checked ? intensity : 0); });
   toggleLabel.append(toggle, document.createTextNode(" Rain"));
   body.append(toggleLabel);
   range(body, "Rain intensity", 0, 1, 0.05, intensity, "", v => {
-    intensity = v; weather.intensity = toggle.checked ? v : 0;
+    intensity = v; weather.intensity = storm.enabled ? Math.max(v, 0.7) : (toggle.checked ? v : 0);
   });
   range(body, "Wind speed", 0, 80, 1, weather.windSpeed, " m/s", v => weather.windSpeed = v);
   range(body, "Wind direction", -180, 180, 1, weather.windDirection, "°", v => weather.windDirection = v);
