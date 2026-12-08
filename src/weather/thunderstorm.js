@@ -1,15 +1,19 @@
 /**
- * Deterministic thunderstorm event model.
- * Time and delays are simulation seconds; lightning is visual, thunder is queued
- * using a distance / speed-of-sound approximation.
+ * Deterministic moving thunderstorm cell and lightning event model.
+ * World coordinates and radius use Cloudscape kilometres; wind is m/s.
  */
 export class Thunderstorm {
-  constructor({ seed = 0x7a11d3, minInterval = 5, maxInterval = 13 } = {}) {
+  constructor({ seed = 0x7a11d3, minInterval = 5, maxInterval = 13, growthTime = 45 } = {}) {
     this.state = seed >>> 0;
     this.minInterval = minInterval;
     this.maxInterval = maxInterval;
+    this.growthTime = growthTime;
     this.enabled = false;
     this.elapsed = 0;
+    this.cellAge = 0;
+    this.cellCenter = null;
+    this.cellRadius = 3.2;
+    this.cellStrength = 0;
     this.nextStrike = this.randomRange(minInterval, maxInterval);
     this.flash = 0;
     this.flashAge = 0;
@@ -26,18 +30,49 @@ export class Thunderstorm {
   randomRange(a, b) { return a + this.random() * (b - a); }
 
   setEnabled(enabled) {
-    this.enabled = Boolean(enabled);
+    const next = Boolean(enabled);
+    if (next && !this.enabled) {
+      this.cellAge = 0;
+      this.cellCenter = null;
+      this.cellStrength = 0;
+      this.cellRadius = 3.2;
+      this.elapsed = 0;
+      this.nextStrike = this.randomRange(this.minInterval, this.maxInterval);
+    }
+    this.enabled = next;
     if (!this.enabled) {
       this.flash = 0;
       this.flashAge = 0;
       this.pendingThunder.length = 0;
       this.bolt = null;
+      this.cellCenter = null;
+      this.cellStrength = 0;
+      this.cellAge = 0;
     }
   }
 
-  update(dt) {
+  update(dt, environment = {}) {
     if (!Number.isFinite(dt) || dt < 0) throw new RangeError("dt must be non-negative");
-    if (!this.enabled) return { flash: 0, thunder: [], bolt: null };
+    if (!this.enabled) return { flash: 0, thunder: [], bolt: null, center: null, radius: 0, strength: 0, windDirection: [0, 1] };
+
+    const camera = environment.cameraPosition;
+    if (!this.cellCenter && camera && camera.length === 3 && camera.every(Number.isFinite)) {
+      this.cellCenter = [camera[0], camera[2]];
+    }
+    const windSpeed = clamp(environment.windSpeed, 0, 80);
+    const windAngle = (Number.isFinite(environment.windDirection) ? environment.windDirection : 0) * Math.PI / 180;
+    const windDirection = [Math.sin(windAngle), Math.cos(windAngle)];
+    if (this.cellCenter) {
+      // The cloud system drifts more slowly than near-surface wind.
+      const drift = windSpeed * 0.00035 * dt;
+      this.cellCenter[0] += windDirection[0] * drift;
+      this.cellCenter[1] += windDirection[1] * drift;
+    }
+
+    this.cellAge += dt;
+    const growth = smoothstep(0, Math.max(1, this.growthTime), this.cellAge);
+    this.cellStrength = growth;
+    this.cellRadius = 3.2 + 4.3 * growth;
 
     this.elapsed += dt;
     this.flash = 0;
@@ -60,7 +95,6 @@ export class Thunderstorm {
       this.nextStrike = this.randomRange(this.minInterval, this.maxInterval);
     }
 
-    // A short multi-pulse flash, with a rapid main stroke and weaker return stroke.
     if (this.flashAge < 0.055) this.flash = Math.max(this.flash, this.lastStrike?.intensity ?? 0);
     else if (this.flashAge < 0.11) this.flash = Math.max(this.flash, (this.lastStrike?.intensity ?? 0) * 0.12);
     else if (this.flashAge < 0.16) this.flash = Math.max(this.flash, (this.lastStrike?.intensity ?? 0) * 0.48);
@@ -73,6 +107,19 @@ export class Thunderstorm {
       if (event.delay <= 0) { thunder.push(event); return false; }
       return true;
     });
-    return { flash: this.flash, thunder, bolt: this.bolt };
+    return {
+      flash: this.flash, thunder, bolt: this.bolt,
+      center: this.cellCenter ? [...this.cellCenter] : null,
+      radius: this.cellRadius, strength: this.cellStrength, windDirection,
+    };
   }
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, Number.isFinite(value) ? value : min));
+}
+
+function smoothstep(edge0, edge1, value) {
+  const x = clamp((value - edge0) / (edge1 - edge0), 0, 1);
+  return x * x * (3 - 2 * x);
 }
