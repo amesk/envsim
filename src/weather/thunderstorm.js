@@ -48,7 +48,14 @@ export class Thunderstorm {
       const distanceKm = this.randomRange(0.8, 8.0);
       const intensity = this.randomRange(0.55, 1.0);
       this.flash = intensity;
-      this.lastStrike = { distanceKm, intensity };\n      const x = this.randomRange(0.28, 0.72);\n      let px = x;\n      this.bolt = Array.from({ length: 10 }, (_, i) => {\n        const y = 0.04 + i * 0.085;\n        px += this.randomRange(-0.055, 0.055);\n        return [Math.max(0.05, Math.min(0.95, px)), y];\n      });
+      this.lastStrike = { distanceKm, intensity };
+      const x = this.randomRange(0.28, 0.72);
+      let px = x;
+      this.bolt = Array.from({ length: 10 }, (_, i) => {
+        const y = 0.04 + i * 0.085;
+        px += this.randomRange(-0.055, 0.055);
+        return [Math.max(0.05, Math.min(0.95, px)), y];
+      });
       this.pendingThunder.push({ delay: distanceKm * 1000 / 343, intensity, distanceKm });
       this.nextStrike = this.randomRange(this.minInterval, this.maxInterval);
     }
