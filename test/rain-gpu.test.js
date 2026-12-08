@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { RainGpu } from "../src/weather/rain-gpu.js";
+
+const camera = [0, 1, 0];
+const weather = (overrides = {}) => ({
+  intensity: 1, windSpeed: 10, windDirection: 90, visibility: 1, ...overrides,
+});
+
+test("GPU rain particles are deterministic for a fixed seed", () => {
+  const a = new RainGpu({ count: 32, seed: 7 });
+  const b = new RainGpu({ count: 32, seed: 7 });
+  a.update(0, weather(), camera);
+  b.update(0, weather(), camera);
+  assert.deepEqual(a.particles, b.particles);
+});
+
+test("active particle count follows rain intensity", () => {
+  const rain = new RainGpu({ count: 100 });
+  rain.update(0, weather({ intensity: 0.35 }), camera);
+  assert.equal(rain.activeCount, 35);
+});
+
+test("wind advects world-space particles", () => {
+  const rain = new RainGpu({ count: 12, seed: 19 });
+  rain.update(0, weather(), camera);
+  const before = rain.particles.map(p => p.x);
+  rain.update(1, weather({ windSpeed: 20, windDirection: 90 }), camera);
+  assert.ok(rain.particles.some((p, i) => p.x > before[i]));
+});
+
+test("invalid time deltas are rejected", () => {
+  const rain = new RainGpu();
+  assert.throws(() => rain.update(-0.1, weather(), camera), /dt must be non-negative/);
+});
