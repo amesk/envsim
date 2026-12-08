@@ -230,6 +230,7 @@ const float CURL_SCALE = 2.5;    // km per tile of the 2D curl-noise texture
 
 uniform vec3 uSunDir;
 uniform vec3 uSunIllum;
+uniform float uStormFlash;
 uniform float uHaze;
 uniform sampler2D uTransLUT;
 uniform sampler2D uMSLUT;
@@ -885,6 +886,7 @@ void main(){
   ao *= tao;
   vec3 sunL = uSunIllum * uSunBright * sunT * sh;
   vec3 col = alb * (sunL * NdL * mix(1.0, tao, 0.6) / PI + amb * ao);   // contact AO also dims direct light a bit
+  col += alb * vec3(0.42, 0.52, 0.72) * uStormFlash * 0.85;
   vec3 v = normalize(uCamPos - W);
   col += snow * sunL * pow(max(dot(n, normalize(v + uSunDir)), 0.0), 40.0) * 0.05;
   oC = vec4(col, 1.0);
@@ -1059,6 +1061,7 @@ void main(){
   vec3 trans = vec3(0.30, 0.42, 0.08) * vTint * back;   // backlit leaves glow
   vec3 amb = texelFetch(uIrr, ivec2(0, 0), 0).rgb * mix(1.0, 0.6, uCoverage) * (0.55 + 0.45 * nb.y) * ao;
   vec3 col = alb * (sunL * diff * mix(0.5, 1.0, ao) / PI + amb) + sunL * trans * ao * 0.08;
+  col += alb * vec3(0.38, 0.48, 0.68) * uStormFlash * 0.72;
   // vertical gradient: at full strength the base of the tree is near black, fading up to
   // unchanged brightness at the top of the crown
   // 0..1: base darkens to 5%; 1..2: base goes black and the dark band climbs toward the crown top
@@ -1074,7 +1077,6 @@ uniform sampler2D uSceneDepth;
 uniform vec2 uLowSize, uFullSize;
 uniform float uFrame, uShafts, uCloudFar, uAmbient, uSharp, uCrease;
 uniform int uCloudSteps, uLightSteps, uAtmoSteps;
-uniform float uStormFlash;
 layout(location = 0) out vec4 o0;
 layout(location = 1) out vec4 o1;
 layout(location = 2) out vec4 o2;
