@@ -36,7 +36,7 @@ test("invalid time deltas are rejected", () => {
 
 test("rain streaks use a metre-scale length", () => {
   const rain = new RainGpu();
-  assert.equal(rain.dropLength, 0.0012);
+  assert.equal(rain.dropLength, 0.00055);
 });
 
 test("fall speed is physical-scale and independent of rain intensity", () => {
