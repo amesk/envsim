@@ -83,7 +83,7 @@ window.envsimFrame = delta => {
   const simDelta = clock.tick(delta);
   if (context && !rainError) {
     try {
-      rain.update(simDelta * 25, weather, context.cameraPosition);
+      rain.update(simDelta * 25, weather, context.cameraPosition, context.cloudTop);
       rain.render(context, weather);
     } catch (error) {
       rainError = error;
