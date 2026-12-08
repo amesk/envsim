@@ -20,48 +20,43 @@ export class RainGpu {
     return this.state / 0x100000000;
   }
 
-  spawn(camera, p, sourceAltitude, distribute = false) {
+  spawn(camera, p) {
     p.x = camera[0] + (this.random() - 0.5) * 0.11;
-    // Seed a nearby visible curtain, then replenish particles at the cloud base.
-    const visibleDepth = Math.min(0.11, Math.max(0, sourceAltitude - camera[1]));
-    p.y = distribute
-      ? camera[1] + this.random() * visibleDepth
-      : sourceAltitude;
+    p.y = camera[1] + 0.003 + this.random() * 0.006;
     p.z = camera[2] + (this.random() - 0.5) * 0.11;
   }
 
-  update(dt, weather, camera, cloudBottom = camera?.[1] + 0.009, cloudTop = cloudBottom) {
+  update(dt, weather, camera, cloudTop = camera?.[1] + 0.009) {
     if (!Number.isFinite(dt) || dt < 0) throw new RangeError("dt must be non-negative");
     if (!camera || camera.length !== 3 || !camera.every(Number.isFinite)) {
       throw new TypeError("camera must be a finite 3D position");
     }
-    if (!Number.isFinite(cloudBottom) || !Number.isFinite(cloudTop) || cloudTop < cloudBottom) {
-      throw new TypeError("cloud altitude bounds must be finite and ordered");
-    }
+    if (!Number.isFinite(cloudTop)) throw new TypeError("cloudTop must be finite");
+    // Suppress precipitation only when the observer is above the cloud layer.
+    // Below or inside the clouds, retain the established camera-local rain volume.
     if (camera[1] >= cloudTop) {
       this.activeCount = 0;
       this.particles.fill(null);
       return;
     }
-    const sourceAltitude = camera[1] < cloudBottom ? cloudBottom : cloudTop;
     const intensity = clamp(weather.intensity, 0, 1);
     const wind = clamp(weather.windSpeed, 0, 80) * 0.001;
     const direction = (Number.isFinite(weather.windDirection) ? weather.windDirection : 0) * Math.PI / 180;
     const vx = Math.sin(direction) * wind;
     const vz = Math.cos(direction) * wind;
-    const vy = -this.fallSpeed * 0.001; // m/s -> km/s; independent of rain intensity
+    const vy = -this.fallSpeed * 0.001;
 
     for (let i = 0; i < this.count; i++) {
       let p = this.particles[i];
       if (!p) {
         p = this.particles[i] = {};
-        this.spawn(camera, p, sourceAltitude, true);
+        this.spawn(camera, p);
       }
       p.x += vx * dt;
       p.y += vy * dt;
       p.z += vz * dt;
       const dx = p.x - camera[0], dz = p.z - camera[2];
-      if (p.y < camera[1] - 0.002 || dx * dx + dz * dz > 0.004) this.spawn(camera, p, sourceAltitude);
+      if (p.y < camera[1] - 0.002 || dx * dx + dz * dz > 0.004) this.spawn(camera, p);
     }
     this.activeCount = Math.round(this.count * intensity);
   }
