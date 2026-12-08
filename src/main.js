@@ -89,8 +89,18 @@ window.envsimFrame = delta => {
     }
   }
   hazeContext.clearRect(0, 0, innerWidth, innerHeight);
-  const stormFrame = storm.update(simDelta);
-  window.envsimStormState = { intensity: storm.enabled ? 0.85 : 0, flash: stormFrame.flash };
+  const stormFrame = storm.update(simDelta, {
+    cameraPosition: context?.cameraPosition,
+    windSpeed: weather.windSpeed,
+    windDirection: weather.windDirection,
+  });
+  window.envsimStormState = {
+    intensity: stormFrame.strength,
+    flash: stormFrame.flash,
+    center: stormFrame.center,
+    radius: stormFrame.radius,
+    windDirection: stormFrame.windDirection,
+  };
   if (stormFrame.flash > 0) {
     if (stormFrame.bolt) {
       hazeContext.save();
