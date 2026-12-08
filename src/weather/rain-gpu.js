@@ -11,7 +11,6 @@ export class RainGpu {
     this.program = null;
     this.buffer = null;
     this.locations = null;
-    this.lastCamera = null;
   }
 
   random() {
@@ -23,7 +22,6 @@ export class RainGpu {
     p.x = camera[0] + (this.random() - 0.5) * 0.11;
     p.y = camera[1] + 0.008 + this.random() * 0.045;
     p.z = camera[2] + (this.random() - 0.5) * 0.11;
-    p.length = 0.003 + this.random() * 0.005;
   }
 
   update(dt, weather, camera) {
@@ -84,7 +82,6 @@ export class RainGpu {
       precision highp float;
       precision highp sampler2D;
       uniform sampler2D uSceneDepth;
-      uniform vec2 uResolution;
       uniform float uOpacity;
       in float vDistance;
       out vec4 outColor;
@@ -117,7 +114,6 @@ export class RainGpu {
       dropLength: gl.getUniformLocation(this.program, "uDropLength"),
       wind: gl.getUniformLocation(this.program, "uWind"),
       sceneDepth: gl.getUniformLocation(this.program, "uSceneDepth"),
-      resolution: gl.getUniformLocation(this.program, "uResolution"),
       opacity: gl.getUniformLocation(this.program, "uOpacity"),
     };
   }
@@ -141,7 +137,6 @@ export class RainGpu {
     const angle = (weather.windDirection || 0) * Math.PI / 180;
     const wind = clamp(weather.windSpeed, 0, 80) * 0.001;
     gl.uniform2f(this.locations.wind, Math.sin(angle) * wind, Math.cos(angle) * wind);
-    gl.uniform2f(this.locations.resolution, width, height);
     gl.uniform1f(this.locations.opacity, 0.18 + clamp(weather.intensity, 0, 1) * 0.28);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, sceneDepth);
