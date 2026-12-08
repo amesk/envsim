@@ -92,7 +92,10 @@ export class Thunderstorm {
       const radial = Math.sqrt(this.random()) * this.cellRadius * 0.62;
       const strikeX = this.cellCenter[0] + Math.cos(angle) * radial;
       const strikeZ = this.cellCenter[1] + Math.sin(angle) * radial;
-      const topY = this.randomRange(4.2, 6.4);
+      const cloudBottom = Number.isFinite(environment.cloudBottom) ? environment.cloudBottom : 1.5;
+      const cloudTop = Number.isFinite(environment.cloudTop) ? environment.cloudTop : cloudBottom + 4.0;
+      const cloudThickness = Math.max(0.5, cloudTop - cloudBottom);
+      const topY = this.randomRange(cloudBottom + cloudThickness * 0.62, cloudTop - cloudThickness * 0.08);
       this.bolt = createLightningBolt(this, strikeX, strikeZ, topY);
       const cameraPosition = camera && camera.length === 3 ? camera : [this.cellCenter[0], 0, this.cellCenter[1]];
       const distanceKm = Math.hypot(cameraPosition[0] - strikeX, cameraPosition[1], cameraPosition[2] - strikeZ);
