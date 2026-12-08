@@ -20,6 +20,7 @@ export class Thunderstorm {
     this.pendingThunder = [];
     this.lastStrike = null;
     this.bolt = null;
+    this.lastStrike = null;
   }
 
   random() {
@@ -86,17 +87,17 @@ export class Thunderstorm {
     if (this.elapsed >= this.nextStrike) {
       this.elapsed = 0;
       this.flashAge = 0;
-      const distanceKm = this.randomRange(0.8, 8.0);
       const intensity = this.randomRange(0.55, 1.0);
       this.flash = intensity;
-      this.lastStrike = { distanceKm, intensity };
-      const x = this.randomRange(0.28, 0.72);
-      let px = x;
-      this.bolt = Array.from({ length: 10 }, (_, i) => {
-        const y = 0.04 + i * 0.085;
-        px += this.randomRange(-0.055, 0.055);
-        return [Math.max(0.05, Math.min(0.95, px)), y];
-      });
+      const angle = this.randomRange(0, Math.PI * 2);
+      const radial = Math.sqrt(this.random()) * this.cellRadius * 0.62;
+      const strikeX = this.cellCenter[0] + Math.cos(angle) * radial;
+      const strikeZ = this.cellCenter[1] + Math.sin(angle) * radial;
+      const topY = this.randomRange(4.2, 6.4);
+      this.bolt = createLightningBolt(this, strikeX, strikeZ, topY);
+      const cameraPosition = camera && camera.length === 3 ? camera : [this.cellCenter[0], 0, this.cellCenter[1]];
+      const distanceKm = Math.hypot(cameraPosition[0] - strikeX, cameraPosition[2] - strikeZ, cameraPosition[1] - topY * 0.5);
+      this.lastStrike = { distanceKm, intensity, position: [strikeX, 0, strikeZ] };
       this.pendingThunder.push({ delay: distanceKm * 1000 / 343, intensity, distanceKm });
       this.nextStrike = this.randomRange(this.minInterval, this.maxInterval);
     }
@@ -119,6 +120,37 @@ export class Thunderstorm {
       radius: this.cellRadius, strength: this.cellStrength, windDirection,
     };
   }
+}
+
+function createLightningBolt(storm, x, z, topY) {
+  const segments = [];
+  const trunk = [[x, topY, z]];
+  const steps = 18;
+  let px = x, pz = z;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const spread = 0.025 * (1 - t) + 0.003;
+    px += storm.randomRange(-spread, spread);
+    pz += storm.randomRange(-spread, spread);
+    trunk.push([px, topY * (1 - t), pz]);
+  }
+  for (let i = 0; i < trunk.length - 1; i++) segments.push([trunk[i], trunk[i + 1], 1.0]);
+  for (let b = 0; b < 3; b++) {
+    const startIndex = 3 + Math.floor(storm.random() * 10);
+    const start = trunk[startIndex];
+    const branch = [start];
+    let bx = start[0], bz = start[2];
+    const sign = storm.random() < 0.5 ? -1 : 1;
+    const count = 4 + Math.floor(storm.random() * 4);
+    for (let j = 1; j <= count; j++) {
+      const t = j / count;
+      bx += sign * storm.randomRange(0.025, 0.075);
+      bz += storm.randomRange(-0.035, 0.035);
+      branch.push([bx, Math.max(0.15, start[1] * (1 - t)), bz]);
+    }
+    for (let j = 0; j < branch.length - 1; j++) segments.push([branch[j], branch[j + 1], 0.48]);
+  }
+  return { segments, strikePosition: [x, 0, z], topPosition: [trunk[0][0], trunk[0][1], trunk[0][2]] };
 }
 
 function clamp(value, min, max) {
