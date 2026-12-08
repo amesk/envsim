@@ -2175,6 +2175,7 @@ function render(now){
   window.envsimRenderContext = {
     gl, viewProjection: VP, sceneDepth: R.tDepth, targetFramebuffer: R.compFB,
     width: S.W, height: S.H, cameraPosition: eye,
+    cloudBottom: P.cbottom, cloudTop: P.cbottom + P.cthick + (window.envsimStormState?.intensity || 0) * 1.15,
     sunDirection: L, sunlight: P.sunb, ambient: P.ambient,
   };
   window.envsimFrame?.(dt, now);
