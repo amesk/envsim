@@ -11,6 +11,8 @@ export class RainGpu {
     this.program = null;
     this.buffer = null;
     this.locations = null;
+    this.dropLength = 0.0012; // 1.2 m, in Cloudscape's kilometre units
+    this.fallSpeed = 7; // representative terminal velocity, m/s
   }
 
   random() {
@@ -34,7 +36,7 @@ export class RainGpu {
     const direction = (Number.isFinite(weather.windDirection) ? weather.windDirection : 0) * Math.PI / 180;
     const vx = Math.sin(direction) * wind;
     const vz = Math.cos(direction) * wind;
-    const vy = -(0.012 + intensity * 0.012);
+    const vy = -this.fallSpeed * 0.001; // m/s -> km/s; independent of rain intensity
 
     for (let i = 0; i < this.count; i++) {
       let p = this.particles[i];
@@ -71,10 +73,13 @@ export class RainGpu {
       uniform vec3 uCameraPosition;
       uniform float uDropLength;
       uniform vec2 uWind;
+      uniform float uSunDirectionY;
+      uniform float uSunlight;
+      uniform float uAmbient;
       out float vDistance;
       void main() {
         vec3 p = aPosition;
-        if (gl_VertexID % 2 == 1) { p.y -= uDropLength; p.x += uWind.x * 0.35; p.z += uWind.y * 0.35; }
+        if (gl_VertexID % 2 == 1) { p.y -= uDropLength; p.x += (uWind.x / 7.0) * uDropLength; p.z += (uWind.y / 7.0) * uDropLength; }
         vDistance = length(p - uCameraPosition);
         gl_Position = uViewProjection * vec4(p, 1.0);
       }`);
@@ -83,13 +88,26 @@ export class RainGpu {
       precision highp sampler2D;
       uniform sampler2D uSceneDepth;
       uniform float uOpacity;
+      uniform float uSunDirectionY;
+      uniform float uSunlight;
+      uniform float uAmbient;
       in float vDistance;
       out vec4 outColor;
       void main() {
         ivec2 pixel = ivec2(gl_FragCoord.xy);
         float sceneDistance = texelFetch(uSceneDepth, pixel, 0).r;
         if (sceneDistance + 0.0008 < vDistance) discard;
-        outColor = vec4(0.66, 0.79, 0.91, uOpacity);
+        float daylight = smoothstep(-0.06, 0.22, uSunDirectionY);
+        float goldenHour = exp(-pow((uSunDirectionY - 0.035) / 0.11, 2.0));
+        vec3 nightColor = vec3(0.30, 0.38, 0.52);
+        vec3 dayColor = vec3(0.68, 0.79, 0.88);
+        vec3 warmColor = vec3(0.96, 0.65, 0.43);
+        vec3 rainColor = mix(nightColor, dayColor, daylight);
+        rainColor = mix(rainColor, warmColor, goldenHour * 0.68);
+        float ambientFill = clamp(uAmbient / 2.0, 0.0, 1.0);
+        float sunEnergy = clamp(uSunlight / 2.0, 0.0, 1.5);
+        float illumination = 0.10 + ambientFill * 0.12 + daylight * (0.25 + sunEnergy * 0.55);
+        outColor = vec4(rainColor, uOpacity * illumination);
       }`);
     this.program = gl.createProgram();
     gl.attachShader(this.program, vs);
@@ -115,6 +133,9 @@ export class RainGpu {
       wind: gl.getUniformLocation(this.program, "uWind"),
       sceneDepth: gl.getUniformLocation(this.program, "uSceneDepth"),
       opacity: gl.getUniformLocation(this.program, "uOpacity"),
+      sunDirectionY: gl.getUniformLocation(this.program, "uSunDirectionY"),
+      sunlight: gl.getUniformLocation(this.program, "uSunlight"),
+      ambient: gl.getUniformLocation(this.program, "uAmbient"),
     };
   }
 
@@ -133,10 +154,13 @@ export class RainGpu {
     gl.useProgram(this.program);
     gl.uniformMatrix4fv(this.locations.viewProjection, false, viewProjection);
     gl.uniform3fv(this.locations.cameraPosition, cameraPosition);
-    gl.uniform1f(this.locations.dropLength, 0.008);
+    gl.uniform1f(this.locations.dropLength, this.dropLength);
     const angle = (weather.windDirection || 0) * Math.PI / 180;
-    const wind = clamp(weather.windSpeed, 0, 80) * 0.001;
+    const wind = clamp(weather.windSpeed, 0, 80);
     gl.uniform2f(this.locations.wind, Math.sin(angle) * wind, Math.cos(angle) * wind);
+    gl.uniform1f(this.locations.sunDirectionY, clamp(context.sunDirection?.[1], -1, 1));
+    gl.uniform1f(this.locations.sunlight, clamp(context.sunlight, 0, 3));
+    gl.uniform1f(this.locations.ambient, clamp(context.ambient, 0, 2));
     gl.uniform1f(this.locations.opacity, 0.18 + clamp(weather.intensity, 0, 1) * 0.28);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, sceneDepth);
