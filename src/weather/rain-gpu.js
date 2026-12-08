@@ -73,9 +73,6 @@ export class RainGpu {
       uniform vec3 uCameraPosition;
       uniform float uDropLength;
       uniform vec2 uWind;
-      uniform float uSunDirectionY;
-      uniform float uSunlight;
-      uniform float uAmbient;
       out float vDistance;
       void main() {
         vec3 p = aPosition;
