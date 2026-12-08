@@ -2157,6 +2157,10 @@ function render(now){
     uFrame: frame, uSunScreen: sunScreen,
   });
 
+  window.envsimRenderContext = {
+    gl, viewProjection: VP, sceneDepth: R.tDepth,
+    width: S.W, height: S.H, cameraPosition: eye,
+  };
   window.envsimFrame?.(dt, now);
   gpuTimerEnd(gpuQ);
   prevVP = VP; prevEye = eye.slice(); frame++;
