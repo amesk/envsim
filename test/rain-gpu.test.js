@@ -50,3 +50,29 @@ test("fall speed is physical-scale and independent of rain intensity", () => {
   assert.deepEqual(light.particles, heavy.particles);
   assert.ok(Math.abs((initialY - light.particles[0].y) - 0.0035) < 1e-9);
 });
+
+
+test("rain is absent when the camera is above the cloud layer", () => {
+  const rain = new RainGpu({ count: 24, seed: 31 });
+  rain.update(0, weather(), [0, 12, 0], 4.4);
+  assert.equal(rain.activeCount, 0);
+  assert.ok(rain.particles.every(p => p === null));
+});
+
+test("rain originates at the cloud layer and falls toward a lower camera", () => {
+  const rain = new RainGpu({ count: 24, seed: 37 });
+  const observer = [0, 1, 0];
+  const cloudTop = 4.4;
+  rain.update(0, weather(), observer, cloudTop);
+  assert.ok(rain.particles.every(p => p.y >= observer[1] && p.y <= cloudTop));
+  rain.update(0.1, weather(), observer, cloudTop);
+  assert.ok(rain.particles.some(p => p.y < cloudTop));
+});
+
+test("rain particles are reset after leaving the cloud layer above", () => {
+  const rain = new RainGpu({ count: 24, seed: 41 });
+  rain.update(0, weather(), [0, 1, 0], 4.4);
+  rain.update(0, weather(), [0, 12, 0], 4.4);
+  rain.update(0, weather(), [0, 1, 0], 4.4);
+  assert.ok(rain.particles.every(p => p.y >= 1 && p.y <= 4.4));
+});
