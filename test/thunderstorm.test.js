@@ -4,7 +4,7 @@ import { Thunderstorm } from "../src/weather/thunderstorm.js";
 
 test("disabled storm produces no lightning or thunder", () => {
   const storm = new Thunderstorm();
-  assert.deepEqual(storm.update(30), { flash: 0, thunder: [] });
+  assert.deepEqual(storm.update(30), { flash: 0, thunder: [], bolt: null });
 });
 
 test("storm strikes deterministically and queues delayed thunder", () => {
@@ -13,7 +13,7 @@ test("storm strikes deterministically and queues delayed thunder", () => {
   a.setEnabled(true); b.setEnabled(true);
   const x = a.update(1), y = b.update(1);
   assert.deepEqual(x, y);
-  assert.ok(x.flash > 0);
+  assert.ok(x.flash > 0);\n  assert.ok(Array.isArray(x.bolt) && x.bolt.length >= 2);
   assert.equal(x.thunder.length, 0);
   assert.ok(a.pendingThunder[0].delay > 0);
 });
@@ -34,5 +34,5 @@ test("disabling a storm clears pending thunder", () => {
   storm.setEnabled(true); storm.update(1);
   storm.setEnabled(false);
   assert.equal(storm.pendingThunder.length, 0);
-  assert.equal(storm.update(10).flash, 0);
+  assert.equal(storm.update(10).flash, 0);\n  assert.equal(storm.update(0).bolt, null);
 });
