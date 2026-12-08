@@ -80,9 +80,11 @@ test("lightning geometry is deterministic, branched and reaches below ground lev
   const a = new Thunderstorm({ seed: 123, minInterval: 1, maxInterval: 1 });
   const b = new Thunderstorm({ seed: 123, minInterval: 1, maxInterval: 1 });
   a.setEnabled(true); b.setEnabled(true);
-  const x = a.update(1, { cameraPosition: [0, 0, 0] });
-  const y = b.update(1, { cameraPosition: [0, 0, 0] });
+  const env = { cameraPosition: [0, 0, 0], cloudBottom: 2, cloudTop: 8 };
+  const x = a.update(1, env);
+  const y = b.update(1, env);
   assert.deepEqual(x.bolt, y.bolt);
+  assert.ok(x.bolt.topPosition[1] >= 5.72 && x.bolt.topPosition[1] <= 7.52);
   const branchSegments = x.bolt.segments.filter(([, , weight]) => weight < 1);
   assert.ok(branchSegments.length >= 12);
   assert.ok(x.bolt.segments.some(([, end]) => end[1] <= -1.5));
