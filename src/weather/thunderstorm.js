@@ -36,6 +36,11 @@ export class Thunderstorm {
       this.cellCenter = null;
       this.cellStrength = 0;
       this.cellRadius = 3.2;
+      this.lastStrike = null;
+      this.bolt = null;
+      this.pendingThunder.length = 0;
+      this.flash = 0;
+      this.flashAge = 0;
       this.elapsed = 0;
       this.nextStrike = this.randomRange(this.minInterval, this.maxInterval);
     }
@@ -45,6 +50,7 @@ export class Thunderstorm {
       this.flashAge = 0;
       this.pendingThunder.length = 0;
       this.bolt = null;
+      this.lastStrike = null;
       this.cellCenter = null;
       this.cellStrength = 0;
       this.cellAge = 0;
