@@ -10,12 +10,12 @@ The browser demo currently includes:
 
 - the original Cloudscape renderer and procedural landscape;
 - an independent simulation clock with adjustable time scale;
-- a camera-relative rain particle overlay;
+- world-space rain particles rendered as WebGL2 line primitives;
 - wind speed and direction controls;
 - a visibility / haze control;
 - deterministic rain particle generation.
 
-The rain and haze are deliberately **screen-space visual prototypes**, not physically based precipitation or atmospheric scattering. They are isolated from the original cloud renderer so they can be replaced by a proper GPU implementation without changing the simulation model.
+Rain is rendered in world space with a depth-aware GPU pass; haze remains a screen-space visual approximation.
 
 Run the demo from GitHub Pages or any static HTTP server. ES modules are used, so opening `index.html` directly as a `file://` URL is not supported.
 
