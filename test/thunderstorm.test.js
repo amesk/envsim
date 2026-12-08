@@ -4,7 +4,7 @@ import { Thunderstorm } from "../src/weather/thunderstorm.js";
 
 test("disabled storm produces no lightning or thunder", () => {
   const storm = new Thunderstorm();
-  assert.deepEqual(storm.update(30), { flash: 0, thunder: [], bolt: null });
+  assert.deepEqual(storm.update(30), { flash: 0, thunder: [], bolt: null, center: null, radius: 0, strength: 0, windDirection: [0, 1] });
 });
 
 test("storm strikes deterministically and queues delayed thunder", () => {
