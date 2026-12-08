@@ -20,26 +20,30 @@ export class RainGpu {
     return this.state / 0x100000000;
   }
 
-  spawn(camera, p, cloudTop, distribute = false) {
+  spawn(camera, p, sourceAltitude, distribute = false) {
     p.x = camera[0] + (this.random() - 0.5) * 0.11;
-    // Precipitation starts in the cloud layer, never around an observer above it.
+    // Seed a nearby visible curtain, then replenish particles at the cloud base.
+    const visibleDepth = Math.min(0.11, Math.max(0, sourceAltitude - camera[1]));
     p.y = distribute
-      ? camera[1] + this.random() * Math.max(0, cloudTop - camera[1])
-      : cloudTop;
+      ? camera[1] + this.random() * visibleDepth
+      : sourceAltitude;
     p.z = camera[2] + (this.random() - 0.5) * 0.11;
   }
 
-  update(dt, weather, camera, cloudTop = camera?.[1] + 0.009) {
+  update(dt, weather, camera, cloudBottom = camera?.[1] + 0.009, cloudTop = cloudBottom) {
     if (!Number.isFinite(dt) || dt < 0) throw new RangeError("dt must be non-negative");
     if (!camera || camera.length !== 3 || !camera.every(Number.isFinite)) {
       throw new TypeError("camera must be a finite 3D position");
     }
-    if (!Number.isFinite(cloudTop)) throw new TypeError("cloudTop must be finite");
+    if (!Number.isFinite(cloudBottom) || !Number.isFinite(cloudTop) || cloudTop < cloudBottom) {
+      throw new TypeError("cloud altitude bounds must be finite and ordered");
+    }
     if (camera[1] >= cloudTop) {
       this.activeCount = 0;
       this.particles.fill(null);
       return;
     }
+    const sourceAltitude = camera[1] < cloudBottom ? cloudBottom : cloudTop;
     const intensity = clamp(weather.intensity, 0, 1);
     const wind = clamp(weather.windSpeed, 0, 80) * 0.001;
     const direction = (Number.isFinite(weather.windDirection) ? weather.windDirection : 0) * Math.PI / 180;
@@ -51,13 +55,13 @@ export class RainGpu {
       let p = this.particles[i];
       if (!p) {
         p = this.particles[i] = {};
-        this.spawn(camera, p, cloudTop, true);
+        this.spawn(camera, p, sourceAltitude, true);
       }
       p.x += vx * dt;
       p.y += vy * dt;
       p.z += vz * dt;
       const dx = p.x - camera[0], dz = p.z - camera[2];
-      if (p.y < camera[1] - 0.002 || dx * dx + dz * dz > 0.004) this.spawn(camera, p, cloudTop);
+      if (p.y < camera[1] - 0.002 || dx * dx + dz * dz > 0.004) this.spawn(camera, p, sourceAltitude);
     }
     this.activeCount = Math.round(this.count * intensity);
   }
