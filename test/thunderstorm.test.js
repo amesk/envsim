@@ -23,6 +23,7 @@ test("thunder arrives after its distance-based sound delay", () => {
   const storm = new Thunderstorm({ seed: 7, minInterval: 1, maxInterval: 1 });
   storm.setEnabled(true);
   storm.update(1);
+  storm.nextStrike = Number.MAX_SAFE_INTEGER;
   const delay = storm.pendingThunder[0].delay;
   const early = storm.update(delay / 2);
   assert.equal(early.thunder.length, 0);
