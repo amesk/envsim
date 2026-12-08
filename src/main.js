@@ -95,6 +95,8 @@ window.envsimFrame = delta => {
     cameraPosition: context?.cameraPosition,
     windSpeed: weather.windSpeed,
     windDirection: weather.windDirection,
+    cloudBottom: context?.cloudBottom,
+    cloudTop: context?.cloudTop,
   });
   window.envsimStormState = {
     intensity: stormFrame.strength,
