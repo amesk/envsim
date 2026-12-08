@@ -18,7 +18,7 @@ The browser demo currently includes:
 
 Rain is rendered in world space with a depth-aware GPU pass. Visual streaks are 0.55 m long, with a representative 7 m/s terminal speed. Rain follows the renderer's 25x time-lapse motion baseline, so it remains visibly dynamic at Simulation speed = 1; the environment speed control scales time on top. Color and brightness follow the renderer's sun elevation, sunlight and ambient settings.
 
-Enable **Thunderstorm** in the Environment panel to trigger lightning and delayed thunder. Lightning bolts, flashes and storm darkening are currently screen-space effects; thunder audio is synthesized with Web Audio after the user enables the storm.
+Enable **Thunderstorm** in the Environment panel to trigger storm conditions. The existing volumetric cloud renderer responds with broader, deeper, denser cumulus cloud cover and reduced direct sunlight. Lightning briefly illuminates cloud volumes, terrain and foliage; a jagged bolt is drawn on screen, and distance-delayed thunder is synthesized with Web Audio after the user enables the storm. This is a global storm-cloud approximation, not yet a localized moving storm cell.
 
 Run the demo from GitHub Pages or any static HTTP server. ES modules are used, so opening `index.html` directly as a `file://` URL is not supported.
 
