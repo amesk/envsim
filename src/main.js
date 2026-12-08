@@ -89,11 +89,35 @@ window.envsimFrame = delta => {
     }
   }
   hazeContext.clearRect(0, 0, innerWidth, innerHeight);
-  if (weather.visibility < 0.999) {
-    hazeContext.fillStyle = `rgba(155,174,190,${(1 - weather.visibility) * 0.42})`;
+  const stormFrame = storm.update(simDelta);
+  if (storm.enabled) {
+    hazeContext.fillStyle = "rgba(10,18,32,0.24)";
     hazeContext.fillRect(0, 0, innerWidth, innerHeight);
   }
-  for (const event of stormFrame.thunder) playThunder(event.intensity);\n  window.envsimTime = clock.time;
+  if (stormFrame.flash > 0) {
+    hazeContext.fillStyle = "rgba(205,222,255," + Math.min(0.48, stormFrame.flash * 0.48) + ")";
+    hazeContext.fillRect(0, 0, innerWidth, innerHeight);
+    if (stormFrame.bolt) {
+      hazeContext.save();
+      hazeContext.strokeStyle = "rgba(238,246,255," + Math.min(1, stormFrame.flash * 1.3) + ")";
+      hazeContext.shadowColor = "rgba(190,220,255,0.95)";
+      hazeContext.shadowBlur = 22;
+      hazeContext.lineWidth = 2.2 + stormFrame.flash * 1.8;
+      hazeContext.beginPath();
+      stormFrame.bolt.forEach(([x, y], i) => {
+        const px = x * innerWidth, py = y * innerHeight;
+        if (i === 0) hazeContext.moveTo(px, py); else hazeContext.lineTo(px, py);
+      });
+      hazeContext.stroke();
+      hazeContext.restore();
+    }
+  }
+  if (weather.visibility < 0.999) {
+    hazeContext.fillStyle = "rgba(155,174,190," + ((1 - weather.visibility) * 0.42) + ")";
+    hazeContext.fillRect(0, 0, innerWidth, innerHeight);
+  }
+  for (const event of stormFrame.thunder) playThunder(event.intensity);
+  window.envsimTime = clock.time;
 };
 
 function playThunder(intensity) {
