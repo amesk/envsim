@@ -95,7 +95,7 @@ export class Thunderstorm {
       const topY = this.randomRange(4.2, 6.4);
       this.bolt = createLightningBolt(this, strikeX, strikeZ, topY);
       const cameraPosition = camera && camera.length === 3 ? camera : [this.cellCenter[0], 0, this.cellCenter[1]];
-      const distanceKm = Math.hypot(cameraPosition[0] - strikeX, cameraPosition[2] - strikeZ, cameraPosition[1] - topY * 0.5);
+      const distanceKm = Math.hypot(cameraPosition[0] - strikeX, cameraPosition[1], cameraPosition[2] - strikeZ);
       this.lastStrike = { distanceKm, intensity, position: [strikeX, 0, strikeZ] };
       this.pendingThunder.push({ delay: distanceKm * 1000 / 343, intensity, distanceKm });
       this.nextStrike = this.randomRange(this.minInterval, this.maxInterval);
