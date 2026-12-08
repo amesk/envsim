@@ -119,8 +119,8 @@ export class RainGpu {
   }
 
   render(context, weather) {
-    const { gl, viewProjection, sceneDepth, width, height, cameraPosition } = context || {};
-    if (!gl || !viewProjection || !sceneDepth || !cameraPosition || !this.activeCount) return;
+    const { gl, viewProjection, sceneDepth, targetFramebuffer, width, height, cameraPosition } = context || {};
+    if (!gl || !viewProjection || !sceneDepth || !targetFramebuffer || !cameraPosition || !this.activeCount) return;
     this.ensureProgram(gl);
     const vertices = new Float32Array(this.activeCount * 6);
     for (let i = 0; i < this.activeCount; i++) {
@@ -141,6 +141,7 @@ export class RainGpu {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, sceneDepth);
     gl.uniform1i(this.locations.sceneDepth, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targetFramebuffer);
     gl.bindVertexArray(this.vao);
     gl.viewport(0, 0, width, height);
     gl.disable(gl.DEPTH_TEST);
