@@ -72,10 +72,11 @@ export class RainGpu {
       uniform mat4 uViewProjection;
       uniform vec3 uCameraPosition;
       uniform float uDropLength;
+      uniform vec2 uWind;
       out float vDistance;
       void main() {
         vec3 p = aPosition;
-        if (gl_VertexID % 2 == 1) p.y -= uDropLength;
+        if (gl_VertexID % 2 == 1) { p.y -= uDropLength; p.x += uWind.x * 0.35; p.z += uWind.y * 0.35; }
         vDistance = length(p - uCameraPosition);
         gl_Position = uViewProjection * vec4(p, 1.0);
       }`);
@@ -114,6 +115,7 @@ export class RainGpu {
       viewProjection: gl.getUniformLocation(this.program, "uViewProjection"),
       cameraPosition: gl.getUniformLocation(this.program, "uCameraPosition"),
       dropLength: gl.getUniformLocation(this.program, "uDropLength"),
+      wind: gl.getUniformLocation(this.program, "uWind"),
       sceneDepth: gl.getUniformLocation(this.program, "uSceneDepth"),
       resolution: gl.getUniformLocation(this.program, "uResolution"),
       opacity: gl.getUniformLocation(this.program, "uOpacity"),
@@ -136,6 +138,9 @@ export class RainGpu {
     gl.uniformMatrix4fv(this.locations.viewProjection, false, viewProjection);
     gl.uniform3fv(this.locations.cameraPosition, cameraPosition);
     gl.uniform1f(this.locations.dropLength, 0.008);
+    const angle = (weather.windDirection || 0) * Math.PI / 180;
+    const wind = clamp(weather.windSpeed, 0, 80) * 0.001;
+    gl.uniform2f(this.locations.wind, Math.sin(angle) * wind, Math.cos(angle) * wind);
     gl.uniform2f(this.locations.resolution, width, height);
     gl.uniform1f(this.locations.opacity, 0.18 + clamp(weather.intensity, 0, 1) * 0.28);
     gl.activeTexture(gl.TEXTURE0);
