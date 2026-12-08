@@ -39,3 +39,38 @@ test("disabling a storm clears pending thunder", () => {
   assert.equal(storm.update(10).flash, 0);
   assert.equal(storm.update(0).bolt, null);
 });
+
+test("storm cell initializes at the camera and drifts with the wind", () => {
+  const storm = new Thunderstorm({ minInterval: 100, maxInterval: 100 });
+  storm.setEnabled(true);
+  const frame = storm.update(10, {
+    cameraPosition: [12, 4, -7],
+    windSpeed: 10,
+    windDirection: 90,
+  });
+  assert.ok(frame.center[0] > 12);
+  assert.equal(frame.center[1], -7);
+  assert.ok(frame.radius > 3.2);
+  assert.ok(frame.strength > 0 && frame.strength < 1);
+});
+
+test("storm cell reaches mature size after its growth interval", () => {
+  const storm = new Thunderstorm({ growthTime: 20, minInterval: 100, maxInterval: 100 });
+  storm.setEnabled(true);
+  const frame = storm.update(20, { cameraPosition: [0, 0, 0] });
+  assert.equal(frame.strength, 1);
+  assert.equal(frame.radius, 7.5);
+});
+
+test("disabling and re-enabling starts a fresh storm cell", () => {
+  const storm = new Thunderstorm({ minInterval: 100, maxInterval: 100 });
+  storm.setEnabled(true);
+  storm.update(20, { cameraPosition: [5, 0, 8] });
+  storm.setEnabled(false);
+  assert.equal(storm.cellCenter, null);
+  assert.equal(storm.cellStrength, 0);
+  storm.setEnabled(true);
+  const frame = storm.update(1, { cameraPosition: [-2, 0, 3] });
+  assert.deepEqual(frame.center, [-2, 3]);
+  assert.ok(frame.strength > 0);
+});
