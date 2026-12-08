@@ -2120,6 +2120,7 @@ function render(now){
   // ---- volumetrics (low res) ----
   fullscreen(PR.vol, R.cur.fb, S.low[0], S.low[1], {
     uSceneDepth: R.tDepth, uLowSize: S.low, uFullSize: [S.W, S.H], uFrame: frame,
+    uStormFlash: Math.max(0, Math.min(1, (window.envsimStormState?.flash || 0))),
     uShafts: P.shafts, uCloudFar: 180, uAmbient: P.ambient, uSharp: P.sharp, uCrease: P.crease,
     uCloudSteps: q.cloud, uLightSteps: q.light, uAtmoSteps: q.atmo,
   });
