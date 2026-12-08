@@ -1,10 +1,12 @@
 import { SimulationClock } from "./core/simulation-clock.js";
 import { RainGpu } from "./weather/rain-gpu.js";
 import { Thunderstorm } from "./weather/thunderstorm.js";
+import { LightningRenderer } from "./weather/lightning-renderer.js";
 
 const clock = new SimulationClock();
 const rain = new RainGpu();
 const storm = new Thunderstorm();
+const lightning = new LightningRenderer();
 let audioContext = null;
 const weather = { intensity: 0, windSpeed: 12, windDirection: 20, visibility: 1 };
 const hazeCanvas = document.getElementById("rain");
@@ -101,20 +103,11 @@ window.envsimFrame = delta => {
     radius: stormFrame.radius,
     windDirection: stormFrame.windDirection,
   };
-  if (stormFrame.flash > 0) {
-    if (stormFrame.bolt) {
-      hazeContext.save();
-      hazeContext.strokeStyle = "rgba(238,246,255," + Math.min(1, stormFrame.flash * 1.3) + ")";
-      hazeContext.shadowColor = "rgba(190,220,255,0.95)";
-      hazeContext.shadowBlur = 22;
-      hazeContext.lineWidth = 2.2 + stormFrame.flash * 1.8;
-      hazeContext.beginPath();
-      stormFrame.bolt.forEach(([x, y], i) => {
-        const px = x * innerWidth, py = y * innerHeight;
-        if (i === 0) hazeContext.moveTo(px, py); else hazeContext.lineTo(px, py);
-      });
-      hazeContext.stroke();
-      hazeContext.restore();
+  if (context && !rainError) {
+    try {
+      lightning.render(context, stormFrame.bolt, stormFrame.flash);
+    } catch (error) {
+      weatherNote.textContent = "World-space lightning unavailable: " + error.message;
     }
   }
   if (weather.visibility < 0.999) {
