@@ -20,16 +20,25 @@ export class RainGpu {
     return this.state / 0x100000000;
   }
 
-  spawn(camera, p) {
+  spawn(camera, p, cloudTop, distribute = false) {
     p.x = camera[0] + (this.random() - 0.5) * 0.11;
-    p.y = camera[1] + 0.003 + this.random() * 0.006; // keep the rain volume close to the camera
+    // Precipitation starts in the cloud layer, never around an observer above it.
+    p.y = distribute
+      ? camera[1] + this.random() * Math.max(0, cloudTop - camera[1])
+      : cloudTop;
     p.z = camera[2] + (this.random() - 0.5) * 0.11;
   }
 
-  update(dt, weather, camera) {
+  update(dt, weather, camera, cloudTop = camera?.[1] + 0.009) {
     if (!Number.isFinite(dt) || dt < 0) throw new RangeError("dt must be non-negative");
     if (!camera || camera.length !== 3 || !camera.every(Number.isFinite)) {
       throw new TypeError("camera must be a finite 3D position");
+    }
+    if (!Number.isFinite(cloudTop)) throw new TypeError("cloudTop must be finite");
+    if (camera[1] >= cloudTop) {
+      this.activeCount = 0;
+      this.particles.fill(null);
+      return;
     }
     const intensity = clamp(weather.intensity, 0, 1);
     const wind = clamp(weather.windSpeed, 0, 80) * 0.001;
@@ -42,13 +51,13 @@ export class RainGpu {
       let p = this.particles[i];
       if (!p) {
         p = this.particles[i] = {};
-        this.spawn(camera, p);
+        this.spawn(camera, p, cloudTop, true);
       }
       p.x += vx * dt;
       p.y += vy * dt;
       p.z += vz * dt;
       const dx = p.x - camera[0], dz = p.z - camera[2];
-      if (p.y < camera[1] - 0.002 || dx * dx + dz * dz > 0.004) this.spawn(camera, p);
+      if (p.y < camera[1] - 0.002 || dx * dx + dz * dz > 0.004) this.spawn(camera, p, cloudTop);
     }
     this.activeCount = Math.round(this.count * intensity);
   }
