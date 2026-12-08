@@ -2037,7 +2037,7 @@ function render(now){
   const stormStrength = Math.max(0, Math.min(1, stormVisual.intensity || 0));
   const stormFlash = Math.max(0, Math.min(1, stormVisual.flash || 0));
   Object.assign(G, {
-    uSunDir: L, uSunIllum: [10, 9.8, 9.4], uHaze: P.haze,
+    uSunDir: L, uSunIllum: [10, 9.8, 9.4], uHaze: P.haze, uStormFlash: stormFlash,
     uTransLUT: R.trans, uMSLUT: R.ms, uIrr: R.irr,
     uShapeTex: R.shape, uDetailTex: R.detail, uWeatherTex: R.weather, uCurlTex: R.curl, uTurb: P.turb,
     uShapeScale: P.shapeSize, uMidScale: P.midSize, uFineScale: P.fineSize, uMidAmt: P.midAmt, uFineAmt: P.fineAmt,
