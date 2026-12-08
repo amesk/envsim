@@ -44,8 +44,9 @@ test("fall speed is physical-scale and independent of rain intensity", () => {
   const heavy = new RainGpu({ count: 8, seed: 23 });
   light.update(0, weather({ intensity: 0.1 }), camera);
   heavy.update(0, weather({ intensity: 1 }), camera);
+  const initialY = light.particles[0].y;
   light.update(0.5, weather({ intensity: 0.1 }), camera);
   heavy.update(0.5, weather({ intensity: 1 }), camera);
   assert.deepEqual(light.particles, heavy.particles);
-  assert.ok(Math.abs(light.particles[0].y - (camera[1] + 0.008 + 0.5 * 0.045 - 0.0035)) < 0.06);
+  assert.ok(Math.abs((initialY - light.particles[0].y) - 0.0035) < 1e-9);
 });
