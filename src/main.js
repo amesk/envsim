@@ -6,6 +6,8 @@ const rain = new RainGpu();
 const weather = { intensity: 0, windSpeed: 12, windDirection: 20, visibility: 1 };
 const hazeCanvas = document.getElementById("rain");
 const hazeContext = hazeCanvas.getContext("2d", { alpha: true });
+let rainError = null;
+let weatherNote;
 
 function resizeHaze() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -53,18 +55,23 @@ function createPanel() {
   range(body, "Wind direction", -180, 180, 1, weather.windDirection, "°", v => weather.windDirection = v);
   range(body, "Visibility", 0.1, 1, 0.05, weather.visibility, "", v => weather.visibility = v);
   range(body, "Simulation speed", 0, 20, 0.5, 1, "×", v => clock.setTimeScale(v));
-  const note = document.createElement("p"); note.className = "env-note";
-  note.textContent = "World-space GPU rain with terrain depth testing; atmospheric haze remains a screen overlay.";
-  body.append(note); panel.append(heading, body); document.body.append(panel);
+  weatherNote = document.createElement("p"); weatherNote.className = "env-note";
+  weatherNote.textContent = "World-space GPU rain with terrain depth testing; atmospheric haze remains a screen overlay.";
+  body.append(weatherNote); panel.append(heading, body); document.body.append(panel);
 }
 createPanel();
 
 window.envsimFrame = delta => {
   const context = window.envsimRenderContext;
   const simDelta = clock.tick(delta);
-  if (context) {
-    rain.update(simDelta, weather, context.cameraPosition);
-    rain.render(context, weather);
+  if (context && !rainError) {
+    try {
+      rain.update(simDelta, weather, context.cameraPosition);
+      rain.render(context, weather);
+    } catch (error) {
+      rainError = error;
+      weatherNote.textContent = "GPU rain unavailable: " + error.message;
+    }
   }
   hazeContext.clearRect(0, 0, innerWidth, innerHeight);
   if (weather.visibility < 0.999) {
