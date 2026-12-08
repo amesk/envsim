@@ -1,23 +1,15 @@
 # Architecture notes
 
-## Starting point
+## Current state
 
-The current renderer is intentionally kept as a single-file, no-build WebGL2 application. It already contains several valuable systems:
+The project contains two deliberately separate pieces:
 
-- procedural atmosphere with transmittance and multiple-scattering lookup textures;
-- procedural terrain and forest generation;
-- weather and curl-noise textures;
-- volumetric cloud ray marching;
-- shadow maps, temporal accumulation, bloom and lens post-processing;
-- free-flight camera and a live parameter panel.
+- `vendor/cloudscape/index.html` is the pristine upstream Cloudscape source, preserved for comparison.
+- Root `index.html` is the runnable envsim prototype. It retains the Cloudscape renderer and adds a transparent weather overlay.
 
-This is a useful visual baseline, but the monolithic file is not a suitable long-term home for multiple interacting simulations.
+The renderer is a single-file WebGL2 application. Its existing pipeline includes procedural atmosphere LUTs, volumetric cloud ray marching, terrain and forest rendering, shadow maps, temporal accumulation, bloom and lens post-processing.
 
-## Guiding rule: preserve the renderer while separating responsibilities
-
-Do not rewrite the rendering pipeline just to introduce a module structure. First establish a baseline and make small, testable changes. Extract code only when a clear boundary appears.
-
-Proposed logical layers:
+## Separation of responsibilities
 
 1. **Core simulation** — simulation clock, pause/step, time scale, deterministic random seed and scenario lifecycle.
 2. **Environment state** — atmosphere, weather, wind, terrain and surface state.
@@ -25,42 +17,32 @@ Proposed logical layers:
 4. **Rendering** — WebGL resources, render passes, shader programs, camera and post-processing.
 5. **UI and scenarios** — parameter controls, event timeline, presets and repeatable demonstrations.
 
-## First implementation sequence
+The current integration point is intentionally narrow: the renderer calls `window.envsimFrame(delta, now)` once per frame. The module layer owns its own simulation clock and weather effect. This keeps the original Cloudscape animation and camera logic independent while the new systems are prototyped.
 
-### 0. Baseline (current)
+## Weather prototype
 
-Keep the imported upstream `index.html` runnable and unchanged. Preserve upstream attribution and MIT license.
+`src/weather/rain-field.js` implements a deterministic, camera-relative particle field. Wind speed and direction affect the particle trajectories and streak angle. Visibility currently controls a translucent screen-space haze overlay.
 
-### 1. Simulation clock
+This is a visual approximation only. It is not a world-space precipitation model, does not collide with terrain, and does not yet affect cloud lighting, surface wetness or the physical atmospheric scattering in Cloudscape.
 
-Introduce a small clock abstraction with:
+A future GPU implementation should replace the drawing backend while retaining a weather-state interface with explicit units:
 
-- real elapsed time and simulation time;
-- pause/resume and single-step;
-- configurable time scale;
-- deterministic scenario seed.
+- rain intensity: normalised 0–1 prototype parameter;
+- wind speed: metres per second;
+- wind direction: degrees, screen-space convention for this prototype;
+- visibility: normalised 0–1 visual control.
 
-The renderer should continue to run independently of whether simulation time is paused.
+## Guiding rule: preserve the renderer while separating responsibilities
 
-### 2. Event interface
+Do not rewrite the rendering pipeline just to introduce a module structure. First establish a baseline and make small, testable changes. Extract code only when a clear boundary appears.
 
-Define a minimal event lifecycle before implementing complex effects:
+## Next implementation sequence
 
-- scheduled start time;
-- configurable parameters;
-- update using simulation delta time;
-- outputs expressed as environment changes and renderable effect state;
-- completion and cleanup.
-
-### 3. First scenario: meteor impact
-
-Start with one controlled impact on the existing procedural terrain. Initially, the crater can be a visual terrain deformation and ejecta can be a particle effect. Keep those approximations explicit.
-
-A useful progression is: incoming body → atmospheric trail → impact flash → expanding shockwave → ejecta/dust → persistent crater and aftermath.
-
-### 4. Weather and fire
-
-Add rain as a precipitation system driven by wind and camera/environment scale. Add fire as an event with a controllable footprint, spread model, heat glow and smoke. Avoid coupling either system directly to the meteor implementation.
+1. Replace the screen-space rain with a GPU pass integrated into the WebGL pipeline.
+2. Introduce world-space wind and precipitation, including camera-relative particle spawning and terrain intersection.
+3. Make visibility affect atmospheric rendering rather than a full-screen overlay.
+4. Add an event interface: scheduled start, parameters, update, environment outputs, completion and cleanup.
+5. Build the first major scenario: meteor entry, trail, impact flash, shockwave, ejecta/dust, persistent crater and aftermath.
 
 ## Physical fidelity
 
@@ -78,4 +60,4 @@ Do not label an effect physically accurate merely because it looks realistic. Re
 - No engine migration in the first milestone.
 - No external runtime dependencies until a concrete need is established.
 - Keep a runnable browser demo throughout the refactor.
-- Preserve the original Cloudscape baseline for regression comparison.
+- Preserve the pristine upstream source for regression comparison.
