@@ -90,13 +90,8 @@ window.envsimFrame = delta => {
   }
   hazeContext.clearRect(0, 0, innerWidth, innerHeight);
   const stormFrame = storm.update(simDelta);
-  if (storm.enabled) {
-    hazeContext.fillStyle = "rgba(10,18,32,0.24)";
-    hazeContext.fillRect(0, 0, innerWidth, innerHeight);
-  }
+  window.envsimStormState = { intensity: storm.enabled ? 0.85 : 0, flash: stormFrame.flash };
   if (stormFrame.flash > 0) {
-    hazeContext.fillStyle = "rgba(205,222,255," + Math.min(0.48, stormFrame.flash * 0.48) + ")";
-    hazeContext.fillRect(0, 0, innerWidth, innerHeight);
     if (stormFrame.bolt) {
       hazeContext.save();
       hazeContext.strokeStyle = "rgba(238,246,255," + Math.min(1, stormFrame.flash * 1.3) + ")";
