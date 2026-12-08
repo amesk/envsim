@@ -2136,6 +2136,7 @@ function render(now){
   window.envsimRenderContext = {
     gl, viewProjection: VP, sceneDepth: R.tDepth, targetFramebuffer: R.compFB,
     width: S.W, height: S.H, cameraPosition: eye,
+    sunDirection: L, sunlight: P.sunb, ambient: P.ambient,
   };
   window.envsimFrame?.(dt, now);
 
