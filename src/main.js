@@ -1,22 +1,22 @@
 import { SimulationClock } from "./core/simulation-clock.js";
-import { RainField } from "./weather/rain-field.js";
+import { RainGpu } from "./weather/rain-gpu.js";
 
 const clock = new SimulationClock();
-const rain = new RainField();
+const rain = new RainGpu();
 const weather = { intensity: 0, windSpeed: 12, windDirection: 20, visibility: 1 };
-const canvas = document.getElementById("rain");
-const ctx = canvas.getContext("2d", { alpha: true });
+const hazeCanvas = document.getElementById("rain");
+const hazeContext = hazeCanvas.getContext("2d", { alpha: true });
 
-function resize() {
+function resizeHaze() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(innerWidth * dpr);
-  canvas.height = Math.round(innerHeight * dpr);
-  canvas.style.width = innerWidth + "px";
-  canvas.style.height = innerHeight + "px";
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  hazeCanvas.width = Math.round(innerWidth * dpr);
+  hazeCanvas.height = Math.round(innerHeight * dpr);
+  hazeCanvas.style.width = innerWidth + "px";
+  hazeCanvas.style.height = innerHeight + "px";
+  hazeContext.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-addEventListener("resize", resize);
-resize();
+addEventListener("resize", resizeHaze);
+resizeHaze();
 
 function range(parent, label, min, max, step, initial, suffix, change) {
   const row = document.createElement("label");
@@ -42,10 +42,10 @@ function createPanel() {
   const body = document.createElement("div"); body.className = "env-body";
   const toggleLabel = document.createElement("label"); toggleLabel.className = "env-toggle";
   const toggle = document.createElement("input"); toggle.type = "checkbox";
+  let intensity = 0.65;
   toggle.addEventListener("change", () => { weather.intensity = toggle.checked ? intensity : 0; });
   toggleLabel.append(toggle, document.createTextNode(" Rain"));
   body.append(toggleLabel);
-  let intensity = 0.65;
   range(body, "Rain intensity", 0, 1, 0.05, intensity, "", v => {
     intensity = v; weather.intensity = toggle.checked ? v : 0;
   });
@@ -54,14 +54,22 @@ function createPanel() {
   range(body, "Visibility", 0.1, 1, 0.05, weather.visibility, "", v => weather.visibility = v);
   range(body, "Simulation speed", 0, 20, 0.5, 1, "×", v => clock.setTimeScale(v));
   const note = document.createElement("p"); note.className = "env-note";
-  note.textContent = "Screen-space rain and haze prototype. Cloudscape's original renderer is kept intact.";
+  note.textContent = "World-space GPU rain with terrain depth testing; atmospheric haze remains a screen overlay.";
   body.append(note); panel.append(heading, body); document.body.append(panel);
 }
 createPanel();
 
 window.envsimFrame = delta => {
+  const context = window.envsimRenderContext;
   const simDelta = clock.tick(delta);
-  rain.update(simDelta, weather);
-  rain.render(ctx, innerWidth, innerHeight, weather);
+  if (context) {
+    rain.update(simDelta, weather, context.cameraPosition);
+    rain.render(context, weather);
+  }
+  hazeContext.clearRect(0, 0, innerWidth, innerHeight);
+  if (weather.visibility < 0.999) {
+    hazeContext.fillStyle = `rgba(155,174,190,${(1 - weather.visibility) * 0.42})`;
+    hazeContext.fillRect(0, 0, innerWidth, innerHeight);
+  }
   window.envsimTime = clock.time;
 };
