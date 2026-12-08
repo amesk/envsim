@@ -103,7 +103,7 @@ window.envsimFrame = delta => {
     radius: stormFrame.radius,
     windDirection: stormFrame.windDirection,
   };
-  if (context && !rainError) {
+  if (context) {
     try {
       lightning.render(context, stormFrame.bolt, stormFrame.flash);
     } catch (error) {
