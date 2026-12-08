@@ -1,8 +1,11 @@
 import { SimulationClock } from "./core/simulation-clock.js";
 import { RainGpu } from "./weather/rain-gpu.js";
+import { Thunderstorm } from "./weather/thunderstorm.js";
 
 const clock = new SimulationClock();
 const rain = new RainGpu();
+const storm = new Thunderstorm();
+let audioContext = null;
 const weather = { intensity: 0, windSpeed: 12, windDirection: 20, visibility: 1 };
 const hazeCanvas = document.getElementById("rain");
 const hazeContext = hazeCanvas.getContext("2d", { alpha: true });
@@ -54,9 +57,21 @@ function createPanel() {
   range(body, "Wind speed", 0, 80, 1, weather.windSpeed, " m/s", v => weather.windSpeed = v);
   range(body, "Wind direction", -180, 180, 1, weather.windDirection, "°", v => weather.windDirection = v);
   range(body, "Visibility", 0.1, 1, 0.05, weather.visibility, "", v => weather.visibility = v);
+  const stormLabel = document.createElement("label"); stormLabel.className = "env-toggle";
+  const stormToggle = document.createElement("input"); stormToggle.type = "checkbox";
+  stormToggle.addEventListener("change", () => {
+    storm.setEnabled(stormToggle.checked);
+    if (stormToggle.checked) {
+      weather.intensity = Math.max(intensity, 0.7);
+      if (!audioContext && (window.AudioContext || window.webkitAudioContext)) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      audioContext?.resume?.();
+    } else weather.intensity = toggle.checked ? intensity : 0;
+  });
+  stormLabel.append(stormToggle, document.createTextNode(" Thunderstorm"));
+  body.append(stormLabel);
   range(body, "Simulation speed", 0, 20, 0.5, 1, "×", v => clock.setTimeScale(v));
   weatherNote = document.createElement("p"); weatherNote.className = "env-note";
-  weatherNote.textContent = "World-space GPU rain with terrain depth testing; atmospheric haze remains a screen overlay.";
+  weatherNote.textContent = "Rain and thunderstorm prototype. Storms produce lightning and delayed, distance-based thunder.";
   body.append(weatherNote); panel.append(heading, body); document.body.append(panel);
 }
 createPanel();
@@ -66,7 +81,7 @@ window.envsimFrame = delta => {
   const simDelta = clock.tick(delta);
   if (context && !rainError) {
     try {
-      rain.update(simDelta, weather, context.cameraPosition);
+      rain.update(simDelta * 25, weather, context.cameraPosition);
       rain.render(context, weather);
     } catch (error) {
       rainError = error;
@@ -78,5 +93,32 @@ window.envsimFrame = delta => {
     hazeContext.fillStyle = `rgba(155,174,190,${(1 - weather.visibility) * 0.42})`;
     hazeContext.fillRect(0, 0, innerWidth, innerHeight);
   }
-  window.envsimTime = clock.time;
+  for (const event of stormFrame.thunder) playThunder(event.intensity);\n  window.envsimTime = clock.time;
 };
+
+function playThunder(intensity) {
+  if (!audioContext || audioContext.state !== "running") return;
+  const duration = 2.8 + intensity * 1.8;
+  const sampleRate = audioContext.sampleRate;
+  const buffer = audioContext.createBuffer(1, Math.ceil(sampleRate * duration), sampleRate);
+  const data = buffer.getChannelData(0);
+  let low = 0;
+  for (let i = 0; i < data.length; i++) {
+    const white = Math.random() * 2 - 1;
+    low = low * 0.985 + white * 0.015;
+    const envelope = Math.pow(1 - i / data.length, 2.2);
+    data[i] = (white * 0.22 + low * 4.5) * envelope;
+  }
+  const source = audioContext.createBufferSource();
+  const filter = audioContext.createBiquadFilter();
+  const gain = audioContext.createGain();
+  source.buffer = buffer;
+  filter.type = "lowpass";
+  filter.frequency.value = 150 + intensity * 100;
+  gain.gain.setValueAtTime(0.0001, audioContext.currentTime);
+  gain.gain.linearRampToValueAtTime(0.22 * intensity, audioContext.currentTime + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + duration);
+  source.connect(filter); filter.connect(gain); gain.connect(audioContext.destination);
+  source.start();
+  source.stop(audioContext.currentTime + duration);
+}
