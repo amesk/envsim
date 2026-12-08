@@ -2132,6 +2132,13 @@ function render(now){
     uVol0: hc.tex[0], uVol1: hc.tex[1], uVol2: hc.tex[2], uVol3: hc.tex[3], uLowSize: S.low,
   });
 
+  // ---- environment effects: depth-aware weather is composited before bloom and lens FX ----
+  window.envsimRenderContext = {
+    gl, viewProjection: VP, sceneDepth: R.tDepth, targetFramebuffer: R.compFB,
+    width: S.W, height: S.H, cameraPosition: eye,
+  };
+  window.envsimFrame?.(dt, now);
+
   // ---- bloom ----
   let src = R.comp, sw = S.W, sh = S.H;
   for (let i = 0; i < R.bloom.length; i++){
@@ -2157,11 +2164,6 @@ function render(now){
     uFrame: frame, uSunScreen: sunScreen,
   });
 
-  window.envsimRenderContext = {
-    gl, viewProjection: VP, sceneDepth: R.tDepth,
-    width: S.W, height: S.H, cameraPosition: eye,
-  };
-  window.envsimFrame?.(dt, now);
   gpuTimerEnd(gpuQ);
   prevVP = VP; prevEye = eye.slice(); frame++;
   // TEMPORARY camera readout (for picking the start view)
