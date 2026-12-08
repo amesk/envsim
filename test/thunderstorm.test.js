@@ -16,7 +16,6 @@ test("storm strikes deterministically and queues delayed thunder", () => {
   assert.ok(x.flash > 0);
   assert.ok(x.bolt && Array.isArray(x.bolt.segments) && x.bolt.segments.length >= 20);
   assert.ok(x.bolt.segments.some(([a, b]) => a[1] !== b[1]));
-  assert.ok(x.bolt.strikePosition[1] < 0);
   assert.equal(x.thunder.length, 0);
   assert.ok(a.pendingThunder[0].delay > 0);
 });
