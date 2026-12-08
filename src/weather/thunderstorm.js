@@ -20,7 +20,6 @@ export class Thunderstorm {
     this.pendingThunder = [];
     this.lastStrike = null;
     this.bolt = null;
-    this.lastStrike = null;
   }
 
   random() {
@@ -63,8 +62,8 @@ export class Thunderstorm {
     if (!this.enabled) return { flash: 0, thunder: [], bolt: null, center: null, radius: 0, strength: 0, windDirection: [0, 1] };
 
     const camera = environment.cameraPosition;
-    if (!this.cellCenter && camera && camera.length === 3 && camera.every(Number.isFinite)) {
-      this.cellCenter = [camera[0], camera[2]];
+    if (!this.cellCenter) {
+      this.cellCenter = camera && camera.length === 3 && camera.every(Number.isFinite) ? [camera[0], camera[2]] : [0, 0];
     }
     const windSpeed = clamp(environment.windSpeed, 0, 80);
     const windAngle = (Number.isFinite(environment.windDirection) ? environment.windDirection : 0) * Math.PI / 180;
@@ -132,7 +131,7 @@ function createLightningBolt(storm, x, z, topY) {
     const spread = 0.025 * (1 - t) + 0.003;
     px += storm.randomRange(-spread, spread);
     pz += storm.randomRange(-spread, spread);
-    trunk.push([px, topY * (1 - t), pz]);
+    trunk.push([px, topY * (1 - t) - 1.5 * t, pz]);
   }
   for (let i = 0; i < trunk.length - 1; i++) segments.push([trunk[i], trunk[i + 1], 1.0]);
   for (let b = 0; b < 3; b++) {
@@ -146,7 +145,7 @@ function createLightningBolt(storm, x, z, topY) {
       const t = j / count;
       bx += sign * storm.randomRange(0.025, 0.075);
       bz += storm.randomRange(-0.035, 0.035);
-      branch.push([bx, Math.max(0.15, start[1] * (1 - t)), bz]);
+      branch.push([bx, Math.max(-1.5, start[1] * (1 - t) - 1.5 * t), bz]);
     }
     for (let j = 0; j < branch.length - 1; j++) segments.push([branch[j], branch[j + 1], 0.48]);
   }
