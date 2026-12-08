@@ -25,11 +25,11 @@ The renderer exposes its view-projection matrix, camera position, terrain depth 
 
 This remains a visual approximation, not a fluid or microphysical precipitation model. Drops do not yet collide with terrain, create surface wetness, or affect cloud lighting and atmospheric scattering. The current depth buffer covers terrain and trees; volumetric cloud occlusion is not yet integrated.
 
-A future GPU implementation should replace the drawing backend while retaining a weather-state interface with explicit units:
+The weather state uses explicit units:
 
 - rain intensity: normalised 0–1 prototype parameter;
 - wind speed: metres per second;
-- wind direction: degrees, screen-space convention for this prototype;
+- wind direction: degrees in the world XZ plane (0° = +Z, 90° = +X);
 - visibility: normalised 0–1 visual control.
 
 ## Guiding rule: preserve the renderer while separating responsibilities
