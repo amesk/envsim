@@ -33,7 +33,7 @@ The initial goal is a convincing, controllable visual simulation. Physical model
 
 The initial `index.html` is the upstream Cloudscape demo, imported unchanged as a runnable baseline. It uses WebGL2 directly and has no build step or runtime dependencies.
 
-See [docs/architecture.md](docs/architecture.md) for the proposed extension strategy.
+See [docs/architecture.md](docs/architecture.md) for the proposed extension strategy. The first dependency-free core primitive, `SimulationClock`, is in `src/core/`; its tests run with `npm test` on Node.js 20 or newer.
 
 ## Upstream project and attribution
 
