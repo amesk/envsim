@@ -34,10 +34,25 @@ select option{background:#1a2030}
 #msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#cfd8e3;font-size:14px;
   pointer-events:none;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;padding:40px;box-sizing:border-box}
 #hint{position:fixed;right:14px;bottom:12px;color:rgba(255,255,255,.45);font-size:11px;pointer-events:none}
+
+#rain{position:fixed;inset:0;z-index:2;pointer-events:none}
+#env-panel{position:fixed;right:14px;top:14px;z-index:5;width:270px;color:#e5edf5;
+ background:rgba(10,17,27,.76);border:1px solid rgba(190,210,230,.2);border-radius:9px;
+ backdrop-filter:blur(12px);font:12px system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.22)}
+#env-panel header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;
+ border-bottom:1px solid rgba(255,255,255,.1);letter-spacing:.08em}
+#env-panel header span{font-size:9px;color:#91a7bc}
+.env-body{padding:9px 12px 11px}.env-toggle{display:flex;align-items:center;gap:7px;margin:2px 0 10px;font-weight:600}
+.env-toggle input{accent-color:#83b9dc}.env-row{display:grid;grid-template-columns:104px 1fr 43px;gap:7px;
+ align-items:center;margin:8px 0}.env-row input{width:100%;min-width:0;accent-color:#83b9dc}
+.env-row output{color:#b6c8d8;text-align:right;font-variant-numeric:tabular-nums}
+.env-note{margin:10px 0 0;color:#9eb0c0;font-size:10px;line-height:1.45}
+@media(max-width:700px){#env-panel{top:auto;bottom:42px;right:8px;width:245px}#camro{top:8px;right:8px}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<canvas id="rain" aria-hidden="true"></canvas>
 <div id="ui"><header><span>☁ Cloudscape</span><span id="stats"></span></header><div class="body" id="uibody"></div></div>
 <div id="camro"><span id="camtxt"></span><button id="camcopy">Copy</button></div>
 <div id="msg">Generating cloud noise…</div>
@@ -2140,6 +2155,7 @@ function render(now){
     uFrame: frame, uSunScreen: sunScreen,
   });
 
+  window.envsimFrame?.(dt, now);
   gpuTimerEnd(gpuQ);
   prevVP = VP; prevEye = eye.slice(); frame++;
   // TEMPORARY camera readout (for picking the start view)
@@ -2163,5 +2179,6 @@ setTimeout(() => {
   requestAnimationFrame(t => { lastT = t; render(t); });
 }, 30);
 </script>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>
