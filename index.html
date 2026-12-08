@@ -1145,15 +1145,19 @@ void marchClouds(vec3 W0, vec3 rd, float limit, float jit, out vec3 col, out flo
     float lodS = clamp(lt + lodBiasS - uSharp, 0.0, 5.0);
     float fp = lt + lpix - uSharp;
     vec2 wt = cloudWeather(W);
-    float alongStorm = dot(W.xz - uStormCenter, uStormWindDir);
-    float acrossStorm = dot(W.xz - uStormCenter, vec2(-uStormWindDir.y, uStormWindDir.x));
-    float stormR = length(vec2(alongStorm / max(uStormRadius * 1.55, 0.1), acrossStorm / max(uStormRadius, 0.1)));
-    float stormFootprint = 1.0 - smoothstep(0.55, 1.0, stormR);
-    float stormVertical = smoothstep(0.015, 0.12, hf) * (1.0 - 0.45 * smoothstep(0.90, 1.0, hf));
-    float stormMask = stormFootprint * stormVertical * uStormStrength;
+    float stormMask = 0.0;
+    if (uStormStrength > 0.001){
+      float alongStorm = dot(W.xz - uStormCenter, uStormWindDir);
+      float acrossStorm = dot(W.xz - uStormCenter, vec2(-uStormWindDir.y, uStormWindDir.x));
+      float stormR = length(vec2(alongStorm / max(uStormRadius * 1.55, 0.1), acrossStorm / max(uStormRadius, 0.1)));
+      float stormFootprint = 1.0 - smoothstep(0.55, 1.0, stormR);
+      float stormVertical = smoothstep(0.015, 0.12, hf) * (1.0 - 0.45 * smoothstep(0.90, 1.0, hf));
+      stormMask = stormFootprint * stormVertical * uStormStrength;
+    }
     float base = cloudBase(W, hf, wt, lodS);
-    if (base > 0.0 || stormMask > 0.002){
-      float dens = max(base > 0.0 ? cloudDetail(W, hf, base, fp) : 0.0, stormMask * 0.72);
+    float combinedBase = max(base, stormMask * 0.72);
+    if (combinedBase > 0.002){
+      float dens = cloudDetail(W, hf, combinedBase, fp);
       // sharpness: cut the faint outer fringe and reach full opacity faster at the edge
       // sharpness -> density ramp narrows from [0,1] (soft, unchanged) to ~[0.05,0.08] (near-hard surface)
       float dens0 = dens;
